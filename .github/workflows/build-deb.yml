@@ -15,11 +15,18 @@ jobs:
     runs-on: ubuntu-latest
     container: debian:trixie
     steps:
+      - name: Install build tools before checkout
+        run: apt-get update && apt-get install -y --no-install-recommends git ca-certificates python3 dpkg-dev
+
       - uses: actions/checkout@v4
 
-      - name: Install build tools
-        run: apt-get update && apt-get install -y --no-install-recommends python3 dpkg-dev
+      - name: Trust checked-out workspace in build container
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
 
+      - name: Privacy audit (source)
+        env:
+          SWARM_FORBIDDEN_IDENTIFIERS: ${{ secrets.SWARM_FORBIDDEN_IDENTIFIERS }}
+        run: python3 -B scripts/check-private-identifiers.py --source .
       - name: Check Python syntax
         run: python3 -m py_compile linux_software_uninstaller/*.py
 
@@ -29,6 +36,15 @@ jobs:
       - name: Inspect package
         run: dpkg-deb --info linux-software-uninstaller_*_all.deb && dpkg-deb --contents linux-software-uninstaller_*_all.deb
 
+      - name: Privacy audit (release artifacts)
+        shell: sh
+        env:
+          SWARM_FORBIDDEN_IDENTIFIERS: ${{ secrets.SWARM_FORBIDDEN_IDENTIFIERS }}
+        run: |
+          set -eu
+          for file in linux-software-uninstaller_*_all.deb; do
+            python3 -B scripts/check-private-identifiers.py --artifact "$file"
+          done
       - uses: actions/upload-artifact@v4
         with:
           name: linux-software-uninstaller-deb
