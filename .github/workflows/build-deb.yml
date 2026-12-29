@@ -15,10 +15,10 @@ jobs:
     runs-on: ubuntu-latest
     container: debian:trixie
     steps:
-      - uses: actions/checkout@v4
+      - name: Install build tools before checkout
+        run: apt-get update && apt-get install -y --no-install-recommends git ca-certificates python3 dpkg-dev
 
-      - name: Install build tools
-        run: apt-get update && apt-get install -y --no-install-recommends python3 dpkg-dev
+      - uses: actions/checkout@v4
 
       - name: Privacy audit (source)
         env:
