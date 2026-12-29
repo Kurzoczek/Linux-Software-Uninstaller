@@ -20,6 +20,9 @@ jobs:
 
       - uses: actions/checkout@v4
 
+      - name: Trust checked-out workspace in build container
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+
       - name: Privacy audit (source)
         env:
           SWARM_FORBIDDEN_IDENTIFIERS: ${{ secrets.SWARM_FORBIDDEN_IDENTIFIERS }}
